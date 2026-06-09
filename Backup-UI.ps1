@@ -436,7 +436,7 @@ function Show-BackupUI {
 
     $grpCats = New-Object Windows.Forms.GroupBox; $grpCats.Text = 'Categories  (check = included)'
     $grpCats.Location = '14,52'; $grpCats.Size = New-Object Drawing.Size(300, 360)
-    $grpCats.Anchor = 'Top,Left,Bottom'; $setupBody.Controls.Add($grpCats)
+    $grpCats.Anchor = 'Top,Left'; $setupBody.Controls.Add($grpCats)
     $lstCat = New-Object Windows.Forms.CheckedListBox; $lstCat.Location = '12,24'
     $lstCat.Size = New-Object Drawing.Size(276, 328); $lstCat.Anchor = 'Top,Left,Right,Bottom'
     $lstCat.CheckOnClick = $false; $lstCat.IntegralHeight = $false; $lstCat.HorizontalScrollbar = $true
@@ -444,7 +444,7 @@ function Show-BackupUI {
 
     $grpDetail = New-Object Windows.Forms.GroupBox; $grpDetail.Text = 'Paths and options'
     $grpDetail.Location = '326,52'; $grpDetail.Size = New-Object Drawing.Size(612, 360)
-    $grpDetail.Anchor = 'Top,Left,Right,Bottom'; $setupBody.Controls.Add($grpDetail)
+    $grpDetail.Anchor = 'Top,Left,Right'; $setupBody.Controls.Add($grpDetail)
 
     $lblCatInfo = New-Object Windows.Forms.Label; $lblCatInfo.Location = '14,22'
     $lblCatInfo.AutoSize = $true; $lblCatInfo.ForeColor = $script:Theme.Muted; $grpDetail.Controls.Add($lblCatInfo)
@@ -486,7 +486,7 @@ function Show-BackupUI {
     # special tasks + extra program folders to scan
     $grpSpecial = New-Object Windows.Forms.GroupBox; $grpSpecial.Text = 'Also capture'
     $grpSpecial.Location = '14,420'; $grpSpecial.Size = New-Object Drawing.Size(924, 96)
-    $grpSpecial.Anchor = 'Bottom,Left,Right'; $setupBody.Controls.Add($grpSpecial)
+    $grpSpecial.Anchor = 'Top,Left,Right'; $setupBody.Controls.Add($grpSpecial)
     $chkWifi = New-Object Windows.Forms.CheckBox; $chkWifi.Text = 'Wi-Fi profiles'
     $chkWifi.Location = '16,26'; $chkWifi.AutoSize = $true; $grpSpecial.Controls.Add($chkWifi)
     $chkCred = New-Object Windows.Forms.CheckBox; $chkCred.Text = 'Credential list'
@@ -509,9 +509,9 @@ function Show-BackupUI {
 
     $btnSave = New-Object Windows.Forms.Button; $btnSave.Text = 'Save configuration'; $btnSave.Tag = 'primary'
     $btnSave.Location = '748,522'; $btnSave.Size = New-Object Drawing.Size(190, 34)
-    $btnSave.Anchor = 'Bottom,Right'; $setupBody.Controls.Add($btnSave)
+    $btnSave.Anchor = 'Top,Right'; $setupBody.Controls.Add($btnSave)
     $lblSaved = New-Object Windows.Forms.Label; $lblSaved.Location = '14,530'; $lblSaved.AutoSize = $true
-    $lblSaved.Anchor = 'Bottom,Left'; $lblSaved.ForeColor = [Drawing.Color]::ForestGreen; $setupBody.Controls.Add($lblSaved)
+    $lblSaved.Anchor = 'Top,Left'; $lblSaved.ForeColor = [Drawing.Color]::ForestGreen; $setupBody.Controls.Add($lblSaved)
 
     # ---- Run tab (docked: log fills remaining space and always scrolls) ----
     $rtbLog = New-Object Windows.Forms.RichTextBox
