@@ -22,3 +22,9 @@ $RECYCLE.BIN/
 .idea/
 *.user
 *.suo
+
+# Local-only Claude / design docs (not for publishing)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+PLAN.md

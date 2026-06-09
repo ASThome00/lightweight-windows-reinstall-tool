@@ -14,8 +14,6 @@ Two front-ends share one engine:
   back to the config; a Run tab streams a live log.
 - **Console** — the same flow as keyboard prompts, for power users / headless runs.
 
-See `PLAN.md` for the full design and rationale.
-
 ## Run it
 
 Easiest: **double-click `Run-Backup.cmd`** (opens the GUI).
@@ -88,7 +86,6 @@ Backup-Engine.ps1          shared engine: copy, categories, special tasks, repor
 Backup-UI.ps1              WinForms GUI
 Run-Backup.cmd             double-click launcher (GUI)
 config/manifest.json       what to back up (the GUI edits this; you can too)
-PLAN.md                    design doc
 ```
 
 ## Editing config by hand
