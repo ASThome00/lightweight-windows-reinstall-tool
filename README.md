@@ -109,7 +109,6 @@ a `mode` (`auto`, `interactive`, `custom`), `sources` (`path` + `into`), optiona
 - Apps: `winget import -i AppInventory\winget-packages.json --accept-package-agreements --accept-source-agreements`
 - Wi-Fi: for each XML, `netsh wlan add profile filename="<file>"`
 - Everything else: follow `RESTORE-CHECKLIST.md` in the backup folder.
-```
 
 ## License
 
