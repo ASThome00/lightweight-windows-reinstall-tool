@@ -1,5 +1,5 @@
 <#
-    Backup-Engine.ps1 - shared backup engine for Windows Reinstall Prep.
+    Barebones-Engine.ps1 - shared backup engine for Barebones Backup.
     Dot-sourced by the launcher; drives both the console flow and the WinForms GUI.
     Defines no top-level run logic (nothing executes on dot-source).
 
@@ -577,7 +577,7 @@ function Write-Reports($stagingRoot, $startTime) {
     $report | ConvertTo-Json -Depth 6 | Out-File (Join-Path $stagingRoot '_report.json') -Encoding utf8
 
     $sb = New-Object System.Text.StringBuilder
-    [void]$sb.AppendLine("Windows Reinstall Prep - backup summary")
+    [void]$sb.AppendLine("Barebones Backup - backup summary")
     [void]$sb.AppendLine("Run folder : $stagingRoot")
     [void]$sb.AppendLine("Started    : $startTime")
     [void]$sb.AppendLine("Finished   : $(Get-Date)")
@@ -623,7 +623,7 @@ function Invoke-Backup {
 
     $script:Results.Clear(); $script:Checklist.Clear(); $script:DryRun = $DryRun
     $start = Get-Date
-    Write-Head "Windows Reinstall Prep"
+    Write-Head "Barebones Backup"
     if ($DryRun) { Write-Warn2 "DRY RUN - nothing will be written." }
 
     if ([string]::IsNullOrWhiteSpace($Destination)) { throw "No destination provided." }
@@ -633,7 +633,7 @@ function Invoke-Backup {
     if (-not $isAdmin) { Write-Warn2 "Not running as Administrator - Wi-Fi passwords and some files may be skipped." }
 
     $stamp = Get-Date -Format 'yyyy-MM-dd_HHmm'
-    $stagingRoot = Join-Path $Destination ("{0}_{1}" -f (Get-Prop $Manifest 'backupName' 'ReinstallBackup'), $stamp)
+    $stagingRoot = Join-Path $Destination ("{0}_{1}" -f (Get-Prop $Manifest 'backupName' 'BarebonesBackup'), $stamp)
     if (-not $DryRun) { New-Item -ItemType Directory -Path $stagingRoot -Force | Out-Null }
     Write-Info "Run folder: $stagingRoot"
 

@@ -1,6 +1,6 @@
 <#
-    Backup-UI.ps1 - rudimentary WinForms front-end for Windows Reinstall Prep.
-    Dot-sourced after Backup-Engine.ps1. Exposes Show-BackupUI.
+    Barebones-UI.ps1 - rudimentary WinForms front-end for Barebones Backup.
+    Dot-sourced after Barebones-Engine.ps1. Exposes Show-BackupUI.
 
     Every path is editable here and saved back to the manifest:
       - backup destination
@@ -406,7 +406,7 @@ function Show-BackupUI {
     }
 
     $form = New-Object Windows.Forms.Form
-    $form.Text = 'Windows Reinstall Prep'
+    $form.Text = 'Barebones Backup'
     $form.Size = New-Object Drawing.Size(1000, 710)
     $form.MinimumSize = New-Object Drawing.Size(920, 700)
     $form.StartPosition = 'CenterScreen'

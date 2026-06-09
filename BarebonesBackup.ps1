@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-    Windows Reinstall Prep - entry point. Launches the GUI by default, or the
-    console flow with -Console. All logic lives in Backup-Engine.ps1; the GUI in
-    Backup-UI.ps1.
+    Barebones Backup - entry point. Launches the GUI by default, or the
+    console flow with -Console. All logic lives in Barebones-Engine.ps1; the GUI in
+    Barebones-UI.ps1.
 
 .EXAMPLE
-    .\Backup-ReinstallPrep.ps1                 # GUI
-    .\Backup-ReinstallPrep.ps1 -Console        # text/console flow
-    .\Backup-ReinstallPrep.ps1 -Console -DryRun -Destination E:\Backups
+    .\BarebonesBackup.ps1                 # GUI
+    .\BarebonesBackup.ps1 -Console        # text/console flow
+    .\BarebonesBackup.ps1 -Console -DryRun -Destination E:\Backups
 #>
 [CmdletBinding()]
 param(
@@ -35,12 +35,12 @@ if (-not $Console) {
     }
 }
 
-. (Join-Path $root 'Backup-Engine.ps1')
+. (Join-Path $root 'Barebones-Engine.ps1')
 $manifest = Read-Manifest $ConfigPath
 
 if ($Console) {
     Invoke-ConsoleBackup -Manifest $manifest -Destination $Destination -DryRun:$DryRun -ConfigPath $ConfigPath
 } else {
-    . (Join-Path $root 'Backup-UI.ps1')
+    . (Join-Path $root 'Barebones-UI.ps1')
     Show-BackupUI -Manifest $manifest -ConfigPath $ConfigPath
 }

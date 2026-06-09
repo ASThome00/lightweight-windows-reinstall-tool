@@ -1,4 +1,4 @@
-# Windows Reinstall Prep
+# Barebones Backup
 
 A small Windows tool that walks you through your PC before a wipe and gathers everything
 that's irreplaceable or annoying to re-download into one **staging folder** you choose.
@@ -16,14 +16,14 @@ Two front-ends share one engine:
 
 ## Run it
 
-Easiest: **double-click `Run-Backup.cmd`** (opens the GUI).
+Easiest: **double-click `Run-BarebonesBackup.cmd`** (opens the GUI).
 
 Or from PowerShell:
 
 ```powershell
-.\Backup-ReinstallPrep.ps1            # GUI
-.\Backup-ReinstallPrep.ps1 -Console   # console flow
-.\Backup-ReinstallPrep.ps1 -Console -DryRun -Destination "E:\Backups"
+.\BarebonesBackup.ps1            # GUI
+.\BarebonesBackup.ps1 -Console   # console flow
+.\BarebonesBackup.ps1 -Console -DryRun -Destination "E:\Backups"
 ```
 
 First time, you may need to allow scripts to run:
@@ -75,16 +75,16 @@ elevation). The GUI/console will warn and still run without it.
 - **Special** — Wi-Fi profiles, a Credential Manager name list, a winget/choco app
   inventory, plus a generated `RESTORE-CHECKLIST.md`.
 
-Each run writes to a timestamped subfolder (`ReinstallBackup_YYYY-MM-DD_HHmm`) and
+Each run writes to a timestamped subfolder (`BarebonesBackup_YYYY-MM-DD_HHmm`) and
 produces `_SUMMARY.txt`, `_report.json`, `_transcript.log`, and `RESTORE-CHECKLIST.md`.
 
 ## Files
 
 ```
-Backup-ReinstallPrep.ps1   entry point (GUI default, -Console flag, STA relaunch guard)
-Backup-Engine.ps1          shared engine: copy, categories, special tasks, reports
-Backup-UI.ps1              WinForms GUI
-Run-Backup.cmd             double-click launcher (GUI)
+BarebonesBackup.ps1   entry point (GUI default, -Console flag, STA relaunch guard)
+Barebones-Engine.ps1          shared engine: copy, categories, special tasks, reports
+Barebones-UI.ps1              WinForms GUI
+Run-BarebonesBackup.cmd             double-click launcher (GUI)
 config/manifest.json       what to back up (the GUI edits this; you can too)
 ```
 

@@ -1,5 +1,5 @@
 # Runtime backup output (written to your chosen destination, never the repo)
-ReinstallBackup_*/
+BarebonesBackup_*/
 *.log
 _transcript.log
 
