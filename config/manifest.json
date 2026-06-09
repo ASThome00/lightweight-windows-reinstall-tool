@@ -2,7 +2,9 @@
   "version": 1,
   "backupName": "ReinstallBackup",
   "defaultDestination": "",
-  "programScanPaths": [],
+  "programScanPaths": [
+    "D:\\Applications"
+  ],
   "categories": [
     {
       "id": "claude",

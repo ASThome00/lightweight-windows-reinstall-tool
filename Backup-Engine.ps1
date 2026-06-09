@@ -390,7 +390,7 @@ function Get-PortablePrograms([string[]]$scanPaths) {
                     $out.Add([pscustomobject]@{
                         Name = [string]$dir.Name; Version = ''; Publisher = 'Portable'; Link = ''
                         IconPath = [string]$main.FullName; Path = [string]$dir.FullName; Scope = 'portable'
-                        Category = (Get-ProgramCategory ([string]$dir.Name) '' ([string]$main.FullName))
+                        Category = (Get-ProgramCategory ("{0} {1}" -f $dir.Name, $main.BaseName) '' ([string]$main.FullName))
                     })
                 } catch { Write-Skip ("scan skipped {0}: {1}" -f $dir.FullName, $_.Exception.Message) }
             }
@@ -404,7 +404,7 @@ function Get-PortablePrograms([string[]]$scanPaths) {
             }
         } catch { Write-Warn2 ("scan folder '{0}' failed: {1}" -f $root, $_.Exception.Message) }
     }
-    return @($out)
+    return $out.ToArray()
 }
 
 function Select-ProgramsConsole($progs) {
