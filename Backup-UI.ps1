@@ -407,8 +407,8 @@ function Show-BackupUI {
 
     $form = New-Object Windows.Forms.Form
     $form.Text = 'Windows Reinstall Prep'
-    $form.Size = New-Object Drawing.Size(1000, 780)
-    $form.MinimumSize = New-Object Drawing.Size(880, 720)
+    $form.Size = New-Object Drawing.Size(1000, 710)
+    $form.MinimumSize = New-Object Drawing.Size(920, 700)
     $form.StartPosition = 'CenterScreen'
     $form.Font = $script:Theme.FontBase; $form.BackColor = $script:Theme.Panel
 
@@ -421,7 +421,7 @@ function Show-BackupUI {
     $setupBody = New-Object Windows.Forms.Panel; $setupBody.Dock = 'Fill'; $setupBody.BackColor = $script:Theme.Panel
     # Give the panel a realistic size BEFORE adding children, so right-anchored
     # controls compute their width correctly instead of overflowing off-screen.
-    $setupBody.Size = New-Object Drawing.Size(952, 620)
+    $setupBody.Size = New-Object Drawing.Size(952, 560)
     $tabSetup.Controls.Add($setupBody)                                                            # added first -> fills
     $tabSetup.Controls.Add((New-HeaderPanel 'Set up your backup' 'Choose where it goes, pick what to include, and edit any path - then Save.'))  # added last -> top
 
@@ -435,78 +435,82 @@ function Show-BackupUI {
     $btnBrowseDest.Anchor = 'Top,Right'; $setupBody.Controls.Add($btnBrowseDest)
 
     $grpCats = New-Object Windows.Forms.GroupBox; $grpCats.Text = 'Categories  (check = included)'
-    $grpCats.Location = '14,52'; $grpCats.Size = New-Object Drawing.Size(300, 392)
+    $grpCats.Location = '14,52'; $grpCats.Size = New-Object Drawing.Size(300, 360)
     $grpCats.Anchor = 'Top,Left,Bottom'; $setupBody.Controls.Add($grpCats)
     $lstCat = New-Object Windows.Forms.CheckedListBox; $lstCat.Location = '12,24'
-    $lstCat.Size = New-Object Drawing.Size(276, 360); $lstCat.Anchor = 'Top,Left,Right,Bottom'
+    $lstCat.Size = New-Object Drawing.Size(276, 328); $lstCat.Anchor = 'Top,Left,Right,Bottom'
     $lstCat.CheckOnClick = $false; $lstCat.IntegralHeight = $false; $lstCat.HorizontalScrollbar = $true
     $grpCats.Controls.Add($lstCat)
 
     $grpDetail = New-Object Windows.Forms.GroupBox; $grpDetail.Text = 'Paths and options'
-    $grpDetail.Location = '326,52'; $grpDetail.Size = New-Object Drawing.Size(612, 392)
+    $grpDetail.Location = '326,52'; $grpDetail.Size = New-Object Drawing.Size(612, 360)
     $grpDetail.Anchor = 'Top,Left,Right,Bottom'; $setupBody.Controls.Add($grpDetail)
 
-    $lblCatInfo = New-Object Windows.Forms.Label; $lblCatInfo.Location = '14,24'
+    $lblCatInfo = New-Object Windows.Forms.Label; $lblCatInfo.Location = '14,22'
     $lblCatInfo.AutoSize = $true; $lblCatInfo.ForeColor = $script:Theme.Muted; $grpDetail.Controls.Add($lblCatInfo)
 
     # sources view (auto / custom)
     $lblSrc = New-Object Windows.Forms.Label; $lblSrc.Text = 'Source paths  (path  ->  into):'
-    $lblSrc.Location = '14,50'; $lblSrc.AutoSize = $true; $grpDetail.Controls.Add($lblSrc)
-    $lstSrc = New-Object Windows.Forms.ListBox; $lstSrc.Location = '14,72'
-    $lstSrc.Size = New-Object Drawing.Size(584, 160); $lstSrc.Anchor = 'Top,Left,Right'
+    $lblSrc.Location = '14,46'; $lblSrc.AutoSize = $true; $grpDetail.Controls.Add($lblSrc)
+    $lstSrc = New-Object Windows.Forms.ListBox; $lstSrc.Location = '14,68'
+    $lstSrc.Size = New-Object Drawing.Size(584, 130); $lstSrc.Anchor = 'Top,Left,Right'
     $lstSrc.HorizontalScrollbar = $true; $grpDetail.Controls.Add($lstSrc)
     $btnAddFolder = New-Object Windows.Forms.Button; $btnAddFolder.Text = 'Add folder'
-    $btnAddFolder.Location = '14,240'; $btnAddFolder.Size = New-Object Drawing.Size(104, 28); $grpDetail.Controls.Add($btnAddFolder)
+    $btnAddFolder.Location = '14,206'; $btnAddFolder.Size = New-Object Drawing.Size(104, 28); $grpDetail.Controls.Add($btnAddFolder)
     $btnAddFile = New-Object Windows.Forms.Button; $btnAddFile.Text = 'Add file'
-    $btnAddFile.Location = '124,240'; $btnAddFile.Size = New-Object Drawing.Size(94, 28); $grpDetail.Controls.Add($btnAddFile)
+    $btnAddFile.Location = '124,206'; $btnAddFile.Size = New-Object Drawing.Size(94, 28); $grpDetail.Controls.Add($btnAddFile)
     $btnEditSrc = New-Object Windows.Forms.Button; $btnEditSrc.Text = 'Edit'
-    $btnEditSrc.Location = '224,240'; $btnEditSrc.Size = New-Object Drawing.Size(82, 28); $grpDetail.Controls.Add($btnEditSrc)
+    $btnEditSrc.Location = '224,206'; $btnEditSrc.Size = New-Object Drawing.Size(82, 28); $grpDetail.Controls.Add($btnEditSrc)
     $btnRemoveSrc = New-Object Windows.Forms.Button; $btnRemoveSrc.Text = 'Remove'
-    $btnRemoveSrc.Location = '312,240'; $btnRemoveSrc.Size = New-Object Drawing.Size(94, 28); $grpDetail.Controls.Add($btnRemoveSrc)
+    $btnRemoveSrc.Location = '312,206'; $btnRemoveSrc.Size = New-Object Drawing.Size(94, 28); $grpDetail.Controls.Add($btnRemoveSrc)
 
     # interactive root view
     $lblRoot = New-Object Windows.Forms.Label; $lblRoot.Text = 'Folder to pick from:'
-    $lblRoot.Location = '14,50'; $lblRoot.AutoSize = $true; $grpDetail.Controls.Add($lblRoot)
-    $txtRoot = New-Object Windows.Forms.TextBox; $txtRoot.Location = '14,72'
+    $lblRoot.Location = '14,46'; $lblRoot.AutoSize = $true; $grpDetail.Controls.Add($lblRoot)
+    $txtRoot = New-Object Windows.Forms.TextBox; $txtRoot.Location = '14,68'
     $txtRoot.Size = New-Object Drawing.Size(486, 23); $txtRoot.Anchor = 'Top,Left,Right'; $grpDetail.Controls.Add($txtRoot)
     $btnBrowseRoot = New-Object Windows.Forms.Button; $btnBrowseRoot.Text = 'Browse...'
-    $btnBrowseRoot.Location = '506,71'; $btnBrowseRoot.Size = New-Object Drawing.Size(92, 25)
+    $btnBrowseRoot.Location = '506,67'; $btnBrowseRoot.Size = New-Object Drawing.Size(92, 25)
     $btnBrowseRoot.Anchor = 'Top,Right'; $grpDetail.Controls.Add($btnBrowseRoot)
 
     # excludes
     $lblExclD = New-Object Windows.Forms.Label; $lblExclD.Text = 'Exclude folders (comma-separated):'
-    $lblExclD.Location = '14,288'; $lblExclD.AutoSize = $true; $grpDetail.Controls.Add($lblExclD)
-    $txtExclD = New-Object Windows.Forms.TextBox; $txtExclD.Location = '14,310'
+    $lblExclD.Location = '14,246'; $lblExclD.AutoSize = $true; $grpDetail.Controls.Add($lblExclD)
+    $txtExclD = New-Object Windows.Forms.TextBox; $txtExclD.Location = '14,268'
     $txtExclD.Size = New-Object Drawing.Size(584, 23); $txtExclD.Anchor = 'Top,Left,Right'; $grpDetail.Controls.Add($txtExclD)
     $lblExclF = New-Object Windows.Forms.Label; $lblExclF.Text = 'Exclude files (comma-separated wildcards):'
-    $lblExclF.Location = '14,336'; $lblExclF.AutoSize = $true; $grpDetail.Controls.Add($lblExclF)
-    $txtExclF = New-Object Windows.Forms.TextBox; $txtExclF.Location = '14,358'
+    $lblExclF.Location = '14,294'; $lblExclF.AutoSize = $true; $grpDetail.Controls.Add($lblExclF)
+    $txtExclF = New-Object Windows.Forms.TextBox; $txtExclF.Location = '14,316'
     $txtExclF.Size = New-Object Drawing.Size(584, 23); $txtExclF.Anchor = 'Top,Left,Right'; $grpDetail.Controls.Add($txtExclF)
 
-    # special tasks
+    # special tasks + extra program folders to scan
     $grpSpecial = New-Object Windows.Forms.GroupBox; $grpSpecial.Text = 'Also capture'
-    $grpSpecial.Location = '14,456'; $grpSpecial.Size = New-Object Drawing.Size(924, 72)
+    $grpSpecial.Location = '14,420'; $grpSpecial.Size = New-Object Drawing.Size(924, 96)
     $grpSpecial.Anchor = 'Bottom,Left,Right'; $setupBody.Controls.Add($grpSpecial)
     $chkWifi = New-Object Windows.Forms.CheckBox; $chkWifi.Text = 'Wi-Fi profiles'
-    $chkWifi.Location = '16,32'; $chkWifi.AutoSize = $true; $grpSpecial.Controls.Add($chkWifi)
+    $chkWifi.Location = '16,26'; $chkWifi.AutoSize = $true; $grpSpecial.Controls.Add($chkWifi)
     $chkCred = New-Object Windows.Forms.CheckBox; $chkCred.Text = 'Credential list'
-    $chkCred.Location = '152,32'; $chkCred.AutoSize = $true; $grpSpecial.Controls.Add($chkCred)
+    $chkCred.Location = '152,26'; $chkCred.AutoSize = $true; $grpSpecial.Controls.Add($chkCred)
     $chkWinget = New-Object Windows.Forms.CheckBox; $chkWinget.Text = 'winget app list'
-    $chkWinget.Location = '292,32'; $chkWinget.AutoSize = $true; $grpSpecial.Controls.Add($chkWinget)
+    $chkWinget.Location = '292,26'; $chkWinget.AutoSize = $true; $grpSpecial.Controls.Add($chkWinget)
     $chkChoco = New-Object Windows.Forms.CheckBox; $chkChoco.Text = 'choco app list'
-    $chkChoco.Location = '432,32'; $chkChoco.AutoSize = $true; $grpSpecial.Controls.Add($chkChoco)
+    $chkChoco.Location = '432,26'; $chkChoco.AutoSize = $true; $grpSpecial.Controls.Add($chkChoco)
     $chkBrowser = New-Object Windows.Forms.CheckBox; $chkBrowser.Text = 'Browser reminder'
-    $chkBrowser.Location = '562,32'; $chkBrowser.AutoSize = $true; $grpSpecial.Controls.Add($chkBrowser)
+    $chkBrowser.Location = '562,26'; $chkBrowser.AutoSize = $true; $grpSpecial.Controls.Add($chkBrowser)
     $chkPrograms = New-Object Windows.Forms.CheckBox; $chkPrograms.Text = 'Installed programs (pick)'
-    $chkPrograms.Location = '700,32'; $chkPrograms.AutoSize = $true; $grpSpecial.Controls.Add($chkPrograms)
+    $chkPrograms.Location = '700,26'; $chkPrograms.AutoSize = $true; $grpSpecial.Controls.Add($chkPrograms)
+    $lblScan = New-Object Windows.Forms.Label; $lblScan.Text = 'Scan folders for portable apps:'
+    $lblScan.Location = '16,60'; $lblScan.AutoSize = $true; $grpSpecial.Controls.Add($lblScan)
+    $txtScan = New-Object Windows.Forms.TextBox; $txtScan.Location = '218,57'; $txtScan.Size = New-Object Drawing.Size(612, 23)
+    $txtScan.ReadOnly = $true; $txtScan.Anchor = 'Top,Left,Right'; $grpSpecial.Controls.Add($txtScan)
+    $btnScanMng = New-Object Windows.Forms.Button; $btnScanMng.Text = 'Manage...'
+    $btnScanMng.Location = '836,55'; $btnScanMng.Size = New-Object Drawing.Size(82, 27); $btnScanMng.Anchor = 'Top,Right'; $grpSpecial.Controls.Add($btnScanMng)
+    $updateScan = { $paths = @(Get-Prop $Manifest 'programScanPaths' @()); $txtScan.Text = if ($paths.Count) { $paths -join '   ;   ' } else { '(none yet - click Manage to add e.g. D:\applications)' } }
 
-    $btnScan = New-Object Windows.Forms.Button; $btnScan.Text = 'Scan folders for apps...'
-    $btnScan.Location = '560,534'; $btnScan.Size = New-Object Drawing.Size(178, 34)
-    $btnScan.Anchor = 'Bottom,Right'; $setupBody.Controls.Add($btnScan)
     $btnSave = New-Object Windows.Forms.Button; $btnSave.Text = 'Save configuration'; $btnSave.Tag = 'primary'
-    $btnSave.Location = '748,534'; $btnSave.Size = New-Object Drawing.Size(190, 34)
+    $btnSave.Location = '748,522'; $btnSave.Size = New-Object Drawing.Size(190, 34)
     $btnSave.Anchor = 'Bottom,Right'; $setupBody.Controls.Add($btnSave)
-    $lblSaved = New-Object Windows.Forms.Label; $lblSaved.Location = '14,542'; $lblSaved.AutoSize = $true
+    $lblSaved = New-Object Windows.Forms.Label; $lblSaved.Location = '14,530'; $lblSaved.AutoSize = $true
     $lblSaved.Anchor = 'Bottom,Left'; $lblSaved.ForeColor = [Drawing.Color]::ForestGreen; $setupBody.Controls.Add($lblSaved)
 
     # ---- Run tab (docked: log fills remaining space and always scrolls) ----
@@ -639,7 +643,7 @@ function Show-BackupUI {
         try { Save-Manifest $Manifest $ConfigPath; $lblSaved.Text = "Saved to $(Split-Path $ConfigPath -Leaf) at $(Get-Date -Format 'HH:mm:ss')" }
         catch { [Windows.Forms.MessageBox]::Show("Save failed: $($_.Exception.Message)", 'Error') | Out-Null }
     })
-    $btnScan.Add_Click({ Show-ScanFoldersDialog $Manifest })
+    $btnScanMng.Add_Click({ Show-ScanFoldersDialog $Manifest; & $updateScan })
 
     $logSink = {
         param($text, $level)
@@ -698,6 +702,7 @@ function Show-BackupUI {
     $chkChoco.Checked   = [bool](Get-Prop $st 'chocoExport' $false)
     $chkBrowser.Checked = [bool](Get-Prop $st 'browserReminder' $false)
     $chkPrograms.Checked = [bool](Get-Prop $st 'installedPrograms' $false)
+    & $updateScan
     & $refreshCatList
     if ($lstCat.Items.Count -gt 0) { $lstCat.SelectedIndex = 0 }
     $script:UISuspend = $false
