@@ -39,7 +39,7 @@
       "warnGitDirty": true,
       "sources": [
         {
-          "path": "D:\\Projects",
+          "path": "%USERPROFILE%\\source\\repos",
           "into": "DevProjects"
         }
       ],

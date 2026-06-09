@@ -1,11 +1,24 @@
-# Runtime backup output (written to the chosen destination, never the repo)
+# Runtime backup output (written to your chosen destination, never the repo)
 ReinstallBackup_*/
-_transcript.log
 *.log
+_transcript.log
 
-# OS / editor cruft
+# Local scratch / diagnostics
+_diag.*
+_nudge*
+*.tmp
+*.bak
+
+# Windows / OS cruft
 Thumbs.db
+ehthumbs.db
 desktop.ini
+$RECYCLE.BIN/
 .DS_Store
+
+# Editors / IDEs
 .vs/
+.vscode/
+.idea/
 *.user
+*.suo

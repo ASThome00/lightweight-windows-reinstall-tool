@@ -113,3 +113,13 @@ a `mode` (`auto`, `interactive`, `custom`), `sources` (`path` + `into`), optiona
 - Wi-Fi: for each XML, `netsh wlan add profile filename="<file>"`
 - Everything else: follow `RESTORE-CHECKLIST.md` in the backup folder.
 ```
+
+## License
+
+MIT - see [LICENSE](LICENSE). Provided as-is, with no warranty.
+
+## A note on defaults
+
+The paths in `config/manifest.json` (and any scan folders) are **examples** - edit
+them for your own machine from the Setup tab or by hand. Nothing personal ships in
+the config by default.
