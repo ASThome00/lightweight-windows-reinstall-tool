@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "backupName": "ReinstallBackup",
+  "defaultDestination": "",
+  "categories": [
+    {
+      "id": "claude",
+      "label": "Claude / Cowork data",
+      "mode": "auto",
+      "enabled": true,
+      "sources": [
+        { "path": "%APPDATA%\\Claude", "into": "Claude\\AppData-Roaming-Claude" },
+        { "path": "%USERPROFILE%\\.claude", "into": "Claude\\dot-claude" },
+        { "path": "%USERPROFILE%\\.claude.json", "into": "Claude" }
+      ],
+      "excludeDirs": ["Cache", "GPUCache", "Code Cache", "logs"],
+      "excludeFiles": []
+    },
+    {
+      "id": "dev",
+      "label": "Dev projects",
+      "mode": "auto",
+      "enabled": true,
+      "warnGitDirty": true,
+      "sources": [
+        { "path": "D:\\Projects", "into": "DevProjects" }
+      ],
+      "excludeDirs": [
+        "node_modules", ".venv", "venv", "env", "__pycache__", ".pytest_cache",
+        "dist", "build", "target", "bin", "obj", ".next", ".nuxt", ".gradle",
+        ".cache", ".turbo", "vendor", ".terraform"
+      ],
+      "excludeFiles": ["*.tmp", "*.log"]
+    },
+    {
+      "id": "devconfig",
+      "label": "Dev config & keys",
+      "mode": "auto",
+      "enabled": true,
+      "sources": [
+        { "path": "%USERPROFILE%\\.ssh", "into": "DevConfig\\ssh" },
+        { "path": "%USERPROFILE%\\.gitconfig", "into": "DevConfig" },
+        { "path": "%USERPROFILE%\\.npmrc", "into": "DevConfig" },
+        { "path": "%USERPROFILE%\\.aws", "into": "DevConfig\\aws" },
+        { "path": "%USERPROFILE%\\.kube", "into": "DevConfig\\kube" },
+        { "path": "%USERPROFILE%\\.wslconfig", "into": "DevConfig" },
+        { "path": "%APPDATA%\\Code\\User\\settings.json", "into": "DevConfig\\vscode" },
+        { "path": "%APPDATA%\\Code\\User\\keybindings.json", "into": "DevConfig\\vscode" },
+        { "path": "%APPDATA%\\Code\\User\\snippets", "into": "DevConfig\\vscode\\snippets" }
+      ],
+      "excludeDirs": [],
+      "excludeFiles": []
+    },
+    {
+      "id": "gamesaves",
+      "label": "Game saves",
+      "mode": "auto",
+      "enabled": true,
+      "sources": [
+        { "path": "%USERPROFILE%\\Saved Games", "into": "GameSaves\\Saved Games" },
+        { "path": "%USERPROFILE%\\Documents\\My Games", "into": "GameSaves\\My Games" },
+        { "path": "%PROGRAMFILES(X86)%\\Steam\\userdata", "into": "GameSaves\\Steam-userdata" }
+      ],
+      "excludeDirs": [],
+      "excludeFiles": []
+    },
+    {
+      "id": "documents",
+      "label": "Documents",
+      "mode": "interactive",
+      "enabled": true,
+      "root": "%USERPROFILE%\\Documents",
+      "into": "Documents",
+      "excludeDirs": ["My Games"],
+      "excludeFiles": []
+    },
+    {
+      "id": "downloads",
+      "label": "Downloads",
+      "mode": "interactive",
+      "enabled": true,
+      "root": "%USERPROFILE%\\Downloads",
+      "into": "Downloads",
+      "excludeDirs": [],
+      "excludeFiles": []
+    },
+    {
+      "id": "custom",
+      "label": "Anything else",
+      "mode": "custom",
+      "enabled": true,
+      "into": "Other",
+      "sources": []
+    }
+  ],
+  "specialTasks": {
+    "wifiProfiles": true,
+    "credentialList": true,
+    "wingetExport": true,
+    "chocoExport": true,
+    "installedPrograms": true,
+    "browserReminder": true
+  }
+}

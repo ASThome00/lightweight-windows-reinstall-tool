@@ -1,0 +1,11 @@
+# Runtime backup output (written to the chosen destination, never the repo)
+ReinstallBackup_*/
+_transcript.log
+*.log
+
+# OS / editor cruft
+Thumbs.db
+desktop.ini
+.DS_Store
+.vs/
+*.user
