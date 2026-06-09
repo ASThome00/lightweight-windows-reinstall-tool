@@ -501,10 +501,10 @@ function Show-BackupUI {
     $chkPrograms.Location = '700,26'; $chkPrograms.AutoSize = $true; $grpSpecial.Controls.Add($chkPrograms)
     $lblScan = New-Object Windows.Forms.Label; $lblScan.Text = 'Scan folders for portable apps:'
     $lblScan.Location = '16,60'; $lblScan.AutoSize = $true; $grpSpecial.Controls.Add($lblScan)
-    $txtScan = New-Object Windows.Forms.TextBox; $txtScan.Location = '218,57'; $txtScan.Size = New-Object Drawing.Size(612, 23)
-    $txtScan.ReadOnly = $true; $txtScan.Anchor = 'Top,Left,Right'; $grpSpecial.Controls.Add($txtScan)
     $btnScanMng = New-Object Windows.Forms.Button; $btnScanMng.Text = 'Manage...'
-    $btnScanMng.Location = '836,55'; $btnScanMng.Size = New-Object Drawing.Size(82, 27); $btnScanMng.Anchor = 'Top,Right'; $grpSpecial.Controls.Add($btnScanMng)
+    $btnScanMng.Location = '224,56'; $btnScanMng.Size = New-Object Drawing.Size(92, 27); $btnScanMng.Anchor = 'Top,Left'; $grpSpecial.Controls.Add($btnScanMng)
+    $txtScan = New-Object Windows.Forms.TextBox; $txtScan.Location = '324,57'; $txtScan.Size = New-Object Drawing.Size(594, 23)
+    $txtScan.ReadOnly = $true; $txtScan.Anchor = 'Top,Left,Right'; $grpSpecial.Controls.Add($txtScan)
     $updateScan = { $paths = @(Get-Prop $Manifest 'programScanPaths' @()); $txtScan.Text = if ($paths.Count) { $paths -join '   ;   ' } else { '(none yet - click Manage to add e.g. D:\applications)' } }
 
     $btnSave = New-Object Windows.Forms.Button; $btnSave.Text = 'Save configuration'; $btnSave.Tag = 'primary'
