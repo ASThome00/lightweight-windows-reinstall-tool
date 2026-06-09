@@ -354,11 +354,19 @@ function Get-InstalledPrograms {
             }
         }
     }
-    # de-dupe by name, preferring the entry that has a link / icon
-    $dedup = $raw | Group-Object { $_.Name.ToLower() } | ForEach-Object {
-        ($_.Group | Sort-Object @{e = { [int][bool]$_.Link } }, @{e = { [int][bool]$_.IconPath } } -Descending)[0]
+    # de-dupe by name, preferring the entry that has a link / icon (hashtable; no Sort surprises)
+    $seen = @{}
+    foreach ($item in $raw) {
+        $key = ([string]$item.Name).ToLower()
+        if (-not $key) { continue }
+        if (-not $seen.ContainsKey($key)) { $seen[$key] = $item }
+        else {
+            $sNew = ([int][bool]$item.Link) * 2 + ([int][bool]$item.IconPath)
+            $sOld = ([int][bool]$seen[$key].Link) * 2 + ([int][bool]$seen[$key].IconPath)
+            if ($sNew -gt $sOld) { $seen[$key] = $item }
+        }
     }
-    return @($dedup | Sort-Object Name)
+    return @($seen.Values | Sort-Object Name)
 }
 
 # Scan user-specified folders (e.g. D:\applications) for portable / unregistered
@@ -419,23 +427,28 @@ function Select-ProgramsConsole($progs) {
 # Record a user-selected list of installed programs (name + link only; no files).
 function Invoke-ProgramInventory($destRoot, [string[]]$scanPaths) {
     Write-Section "Installed programs (reinstall list)"
-    $progs = @(Get-InstalledPrograms)
-    $portable = @(Get-PortablePrograms $scanPaths)
-    if ($portable.Count) { Write-Info ("Found {0} extra apps in your scan folders." -f $portable.Count) }
-    $seen = @{}; $merged = New-Object System.Collections.Generic.List[object]
-    foreach ($pr in @($progs + $portable)) {
-        $key = ([string]$pr.Name).ToLower()
-        if ($key -and -not $seen.ContainsKey($key)) { $seen[$key] = $true; [void]$merged.Add($pr) }
-    }
-    $progs = @($merged | Sort-Object -Property @{ e = { [string]$_.Name } })
+    $progs = @(); $portable = @()
+    try { $progs = @(Get-InstalledPrograms) } catch { Write-Warn2 ("registry list failed: {0}" -f $_.Exception.Message) }
+    try { $portable = @(Get-PortablePrograms $scanPaths) } catch { Write-Warn2 ("portable scan failed: {0}" -f $_.Exception.Message) }
+    Write-Info ("registry: {0}   portable: {1}" -f $progs.Count, $portable.Count)
+    try {
+        $seen = @{}; $merged = New-Object System.Collections.Generic.List[object]
+        foreach ($pr in @($progs + $portable)) {
+            $key = ([string]$pr.Name).ToLower()
+            if ($key -and -not $seen.ContainsKey($key)) { $seen[$key] = $true; [void]$merged.Add($pr) }
+        }
+        $progs = @($merged | Sort-Object Name)
+    } catch { Write-Warn2 ("merge failed: {0}" -f $_.Exception.Message); $progs = @(@($progs) + @($portable)) }
     if ($progs.Count -eq 0) { Write-Skip "No installed programs detected."; return }
     Write-Info ("{0} programs total." -f $progs.Count)
 
     # Always show the picker (even on dry run) so you can preview/select; only the
     # writing of files is suppressed when DryRun is set.
-    if     ($script:ProgramPicker)    { $selected = @(& $script:ProgramPicker $progs) }
-    elseif ($script:AllowConsoleInput){ $selected = @(Select-ProgramsConsole $progs) }
-    else                              { $selected = @($progs) }
+    try {
+        if     ($script:ProgramPicker)    { $selected = @(& $script:ProgramPicker $progs) }
+        elseif ($script:AllowConsoleInput){ $selected = @(Select-ProgramsConsole $progs) }
+        else                              { $selected = @($progs) }
+    } catch { Write-Err2 ("program picker failed: {0}" -f $_.Exception.Message); $selected = @() }
     if (-not $selected -or $selected.Count -eq 0) { Write-Skip "No programs selected."; return }
 
     if ($script:DryRun) {
