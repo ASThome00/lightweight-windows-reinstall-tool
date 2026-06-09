@@ -348,6 +348,7 @@ function Get-InstalledPrograms {
                 Publisher = [string]$p.Publisher
                 Link      = [string]($link | Select-Object -First 1)
                 IconPath  = [string]$p.DisplayIcon
+                Path      = [string]$p.InstallLocation
                 Scope     = if ($k -like 'HKCU*') { 'user' } else { 'machine' }
                 Category  = Get-ProgramCategory ([string]$p.DisplayName) ([string]$p.Publisher) "$($p.PSChildName) $($p.UninstallString) $($p.InstallLocation)"
             }
@@ -358,6 +359,40 @@ function Get-InstalledPrograms {
         ($_.Group | Sort-Object @{e = { [int][bool]$_.Link } }, @{e = { [int][bool]$_.IconPath } } -Descending)[0]
     }
     return @($dedup | Sort-Object Name)
+}
+
+# Scan user-specified folders (e.g. D:\applications) for portable / unregistered
+# apps that have no uninstall entry. Picks one representative .exe per immediate
+# subfolder, plus any .exe sitting directly in the scan root.
+function Get-PortablePrograms([string[]]$scanPaths) {
+    if (-not $scanPaths) { return @() }
+    $skip = '(?i)(unins|uninstall|setup|update|crash|vc_?redist|dxsetup|dotnet|redist|helper|service|daemon|notification|report)'
+    $out = New-Object System.Collections.Generic.List[object]
+    foreach ($raw in $scanPaths) {
+        $root = Expand-Path $raw
+        if ([string]::IsNullOrWhiteSpace($root) -or -not (Test-Path -LiteralPath $root)) { continue }
+        foreach ($dir in (Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue)) {
+            $exes = @(Get-ChildItem -LiteralPath $dir.FullName -Filter *.exe -File -Recurse -Depth 2 -Force -ErrorAction SilentlyContinue |
+                      Where-Object { $_.BaseName -notmatch $skip })
+            if ($exes.Count -eq 0) { continue }
+            $main = $exes | Where-Object { $_.BaseName -ieq $dir.Name } | Select-Object -First 1
+            if (-not $main) { $main = ($exes | Sort-Object Length -Descending)[0] }
+            $out.Add([pscustomobject]@{
+                Name = $dir.Name; Version = ''; Publisher = 'Portable'; Link = ''
+                IconPath = $main.FullName; Path = $dir.FullName; Scope = 'portable'
+                Category = Get-ProgramCategory $dir.Name '' $main.FullName
+            })
+        }
+        foreach ($exe in @(Get-ChildItem -LiteralPath $root -Filter *.exe -File -Force -ErrorAction SilentlyContinue |
+                           Where-Object { $_.BaseName -notmatch $skip })) {
+            $out.Add([pscustomobject]@{
+                Name = $exe.BaseName; Version = ''; Publisher = 'Portable'; Link = ''
+                IconPath = $exe.FullName; Path = $root; Scope = 'portable'
+                Category = Get-ProgramCategory $exe.BaseName '' $exe.FullName
+            })
+        }
+    }
+    return @($out)
 }
 
 function Select-ProgramsConsole($progs) {
@@ -378,11 +413,14 @@ function Select-ProgramsConsole($progs) {
 }
 
 # Record a user-selected list of installed programs (name + link only; no files).
-function Invoke-ProgramInventory($destRoot) {
+function Invoke-ProgramInventory($destRoot, [string[]]$scanPaths) {
     Write-Section "Installed programs (reinstall list)"
     $progs = @(Get-InstalledPrograms)
+    $portable = @(Get-PortablePrograms $scanPaths)
+    if ($portable.Count) { Write-Info ("Found {0} extra apps in your scan folders." -f $portable.Count) }
+    $progs = @(@($progs + $portable) | Group-Object { $_.Name.ToLower() } | ForEach-Object { $_.Group[0] } | Sort-Object Name)
     if ($progs.Count -eq 0) { Write-Skip "No installed programs detected."; return }
-    Write-Info ("Found {0} installed programs." -f $progs.Count)
+    Write-Info ("{0} programs total." -f $progs.Count)
 
     # Always show the picker (even on dry run) so you can preview/select; only the
     # writing of files is suppressed when DryRun is set.
@@ -400,17 +438,18 @@ function Invoke-ProgramInventory($destRoot) {
     $dir = Join-Path $destRoot 'AppInventory'
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
     $clean = $selected | ForEach-Object {
-        [pscustomobject]@{ Name = $_.Name; Category = $_.Category; Version = $_.Version; Publisher = $_.Publisher; Link = $_.Link }
+        [pscustomobject]@{ Name = $_.Name; Category = $_.Category; Version = $_.Version; Publisher = $_.Publisher; Link = $_.Link; Path = (Get-Prop $_ 'Path' '') }
     }
     $clean | ConvertTo-Json -Depth 4 | Out-File (Join-Path $dir 'installed-programs.json') -Encoding utf8
 
     $md = New-Object System.Text.StringBuilder
     [void]$md.AppendLine("# Installed programs to reinstall"); [void]$md.AppendLine("")
-    [void]$md.AppendLine("| Program | Publisher | Version | Link |")
+    [void]$md.AppendLine("| Program | Publisher | Version | Link / source path |")
     [void]$md.AppendLine("|---|---|---|---|")
     foreach ($p in ($clean | Sort-Object Name)) {
         $nm = ($p.Name -replace '\|', '/'); $pub = ($p.Publisher -replace '\|', '/')
-        [void]$md.AppendLine(("| {0} | {1} | {2} | {3} |" -f $nm, $pub, $p.Version, $p.Link))
+        $src = if ($p.Link) { $p.Link } else { ([string]$p.Path -replace '\|', '/') }
+        [void]$md.AppendLine(("| {0} | {1} | {2} | {3} |" -f $nm, $pub, $p.Version, $src))
     }
     $md.ToString() | Out-File (Join-Path $dir 'installed-programs.md') -Encoding utf8
 
@@ -599,7 +638,7 @@ function Invoke-Backup {
         if ((Get-Prop $st 'wingetExport' $false) -or (Get-Prop $st 'chocoExport' $false)) {
             Invoke-AppInventory $stagingRoot ([bool](Get-Prop $st 'wingetExport' $false)) ([bool](Get-Prop $st 'chocoExport' $false))
         }
-        if (Get-Prop $st 'installedPrograms' $false) { Invoke-ProgramInventory $stagingRoot }
+        if (Get-Prop $st 'installedPrograms' $false) { Invoke-ProgramInventory $stagingRoot @(Get-Prop $Manifest 'programScanPaths' @()) }
         if (Get-Prop $st 'browserReminder' $false) {
             $script:Checklist.Add("Export browser data you care about (bookmarks, saved passwords) before wiping if not synced.")
         }

@@ -2,6 +2,7 @@
   "version": 1,
   "backupName": "ReinstallBackup",
   "defaultDestination": "",
+  "programScanPaths": [],
   "categories": [
     {
       "id": "claude",
@@ -9,11 +10,25 @@
       "mode": "auto",
       "enabled": true,
       "sources": [
-        { "path": "%APPDATA%\\Claude", "into": "Claude\\AppData-Roaming-Claude" },
-        { "path": "%USERPROFILE%\\.claude", "into": "Claude\\dot-claude" },
-        { "path": "%USERPROFILE%\\.claude.json", "into": "Claude" }
+        {
+          "path": "%APPDATA%\\Claude",
+          "into": "Claude\\AppData-Roaming-Claude"
+        },
+        {
+          "path": "%USERPROFILE%\\.claude",
+          "into": "Claude\\dot-claude"
+        },
+        {
+          "path": "%USERPROFILE%\\.claude.json",
+          "into": "Claude"
+        }
       ],
-      "excludeDirs": ["Cache", "GPUCache", "Code Cache", "logs"],
+      "excludeDirs": [
+        "Cache",
+        "GPUCache",
+        "Code Cache",
+        "logs"
+      ],
       "excludeFiles": []
     },
     {
@@ -23,14 +38,35 @@
       "enabled": true,
       "warnGitDirty": true,
       "sources": [
-        { "path": "D:\\Projects", "into": "DevProjects" }
+        {
+          "path": "D:\\Projects",
+          "into": "DevProjects"
+        }
       ],
       "excludeDirs": [
-        "node_modules", ".venv", "venv", "env", "__pycache__", ".pytest_cache",
-        "dist", "build", "target", "bin", "obj", ".next", ".nuxt", ".gradle",
-        ".cache", ".turbo", "vendor", ".terraform"
+        "node_modules",
+        ".venv",
+        "venv",
+        "env",
+        "__pycache__",
+        ".pytest_cache",
+        "dist",
+        "build",
+        "target",
+        "bin",
+        "obj",
+        ".next",
+        ".nuxt",
+        ".gradle",
+        ".cache",
+        ".turbo",
+        "vendor",
+        ".terraform"
       ],
-      "excludeFiles": ["*.tmp", "*.log"]
+      "excludeFiles": [
+        "*.tmp",
+        "*.log"
+      ]
     },
     {
       "id": "devconfig",
@@ -38,15 +74,42 @@
       "mode": "auto",
       "enabled": true,
       "sources": [
-        { "path": "%USERPROFILE%\\.ssh", "into": "DevConfig\\ssh" },
-        { "path": "%USERPROFILE%\\.gitconfig", "into": "DevConfig" },
-        { "path": "%USERPROFILE%\\.npmrc", "into": "DevConfig" },
-        { "path": "%USERPROFILE%\\.aws", "into": "DevConfig\\aws" },
-        { "path": "%USERPROFILE%\\.kube", "into": "DevConfig\\kube" },
-        { "path": "%USERPROFILE%\\.wslconfig", "into": "DevConfig" },
-        { "path": "%APPDATA%\\Code\\User\\settings.json", "into": "DevConfig\\vscode" },
-        { "path": "%APPDATA%\\Code\\User\\keybindings.json", "into": "DevConfig\\vscode" },
-        { "path": "%APPDATA%\\Code\\User\\snippets", "into": "DevConfig\\vscode\\snippets" }
+        {
+          "path": "%USERPROFILE%\\.ssh",
+          "into": "DevConfig\\ssh"
+        },
+        {
+          "path": "%USERPROFILE%\\.gitconfig",
+          "into": "DevConfig"
+        },
+        {
+          "path": "%USERPROFILE%\\.npmrc",
+          "into": "DevConfig"
+        },
+        {
+          "path": "%USERPROFILE%\\.aws",
+          "into": "DevConfig\\aws"
+        },
+        {
+          "path": "%USERPROFILE%\\.kube",
+          "into": "DevConfig\\kube"
+        },
+        {
+          "path": "%USERPROFILE%\\.wslconfig",
+          "into": "DevConfig"
+        },
+        {
+          "path": "%APPDATA%\\Code\\User\\settings.json",
+          "into": "DevConfig\\vscode"
+        },
+        {
+          "path": "%APPDATA%\\Code\\User\\keybindings.json",
+          "into": "DevConfig\\vscode"
+        },
+        {
+          "path": "%APPDATA%\\Code\\User\\snippets",
+          "into": "DevConfig\\vscode\\snippets"
+        }
       ],
       "excludeDirs": [],
       "excludeFiles": []
@@ -57,9 +120,18 @@
       "mode": "auto",
       "enabled": true,
       "sources": [
-        { "path": "%USERPROFILE%\\Saved Games", "into": "GameSaves\\Saved Games" },
-        { "path": "%USERPROFILE%\\Documents\\My Games", "into": "GameSaves\\My Games" },
-        { "path": "%PROGRAMFILES(X86)%\\Steam\\userdata", "into": "GameSaves\\Steam-userdata" }
+        {
+          "path": "%USERPROFILE%\\Saved Games",
+          "into": "GameSaves\\Saved Games"
+        },
+        {
+          "path": "%USERPROFILE%\\Documents\\My Games",
+          "into": "GameSaves\\My Games"
+        },
+        {
+          "path": "%PROGRAMFILES(X86)%\\Steam\\userdata",
+          "into": "GameSaves\\Steam-userdata"
+        }
       ],
       "excludeDirs": [],
       "excludeFiles": []
@@ -71,7 +143,9 @@
       "enabled": true,
       "root": "%USERPROFILE%\\Documents",
       "into": "Documents",
-      "excludeDirs": ["My Games"],
+      "excludeDirs": [
+        "My Games"
+      ],
       "excludeFiles": []
     },
     {

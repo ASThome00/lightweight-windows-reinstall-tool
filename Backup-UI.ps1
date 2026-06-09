@@ -345,6 +345,50 @@ function Show-ProgramPickerDialog($Programs) {
     return @()
 }
 
+# --- Modal: manage folders scanned for portable / unregistered apps ----------
+function Show-ScanFoldersDialog($Manifest) {
+    $f = New-Object Windows.Forms.Form
+    $f.Text = 'Scan folders for extra programs'
+    $f.Size = New-Object Drawing.Size(560, 360); $f.StartPosition = 'CenterParent'
+    $f.MinimumSize = New-Object Drawing.Size(440, 260)
+    $f.BackColor = $script:Theme.Panel; $f.Font = $script:Theme.FontBase
+
+    $lbl = New-Object Windows.Forms.Label
+    $lbl.Text = "Folders to scan for portable / unregistered apps (e.g. D:\applications)." + [Environment]::NewLine + "One app per subfolder is detected from its main .exe. Saved with your config."
+    $lbl.Location = '12,12'; $lbl.AutoSize = $true; $f.Controls.Add($lbl)
+
+    $lst = New-Object Windows.Forms.ListBox
+    $lst.Location = '12,58'; $lst.Size = New-Object Drawing.Size(528, 198); $lst.Anchor = 'Top,Bottom,Left,Right'
+    $lst.HorizontalScrollbar = $true; $f.Controls.Add($lst)
+
+    $refresh = { $lst.Items.Clear(); foreach ($p in @(Get-Prop $Manifest 'programScanPaths' @())) { [void]$lst.Items.Add([string]$p) } }
+
+    $bAdd = New-Object Windows.Forms.Button; $bAdd.Text = 'Add folder...'; $bAdd.Location = '12,268'
+    $bAdd.Size = New-Object Drawing.Size(124, 30); $bAdd.Anchor = 'Bottom,Left'; $f.Controls.Add($bAdd)
+    $bRem = New-Object Windows.Forms.Button; $bRem.Text = 'Remove'; $bRem.Location = '142,268'
+    $bRem.Size = New-Object Drawing.Size(94, 30); $bRem.Anchor = 'Bottom,Left'; $f.Controls.Add($bRem)
+    $bDone = New-Object Windows.Forms.Button; $bDone.Text = 'Done'; $bDone.Tag = 'primary'; $bDone.Location = '446,268'
+    $bDone.Size = New-Object Drawing.Size(94, 30); $bDone.DialogResult = 'OK'; $bDone.Anchor = 'Bottom,Right'; $f.Controls.Add($bDone)
+    $f.AcceptButton = $bDone
+
+    $bAdd.Add_Click({
+        $dlg = New-Object Windows.Forms.FolderBrowserDialog
+        if ($dlg.ShowDialog() -eq 'OK') {
+            $cur = @(Get-Prop $Manifest 'programScanPaths' @())
+            if ($cur -notcontains $dlg.SelectedPath) { Set-Prop $Manifest 'programScanPaths' (@($cur) + $dlg.SelectedPath); & $refresh }
+        }
+    })
+    $bRem.Add_Click({
+        if ($lst.SelectedIndex -lt 0) { return }
+        $sel = $lst.SelectedItem
+        Set-Prop $Manifest 'programScanPaths' @(@(Get-Prop $Manifest 'programScanPaths' @()) | Where-Object { $_ -ne $sel })
+        & $refresh
+    })
+    & $refresh
+    Set-Theme $f
+    [void]$f.ShowDialog()
+}
+
 # --- Main window -----------------------------------------------------------
 function Show-BackupUI {
     param([Parameter(Mandatory)]$Manifest, [Parameter(Mandatory)][string]$ConfigPath)
@@ -456,6 +500,9 @@ function Show-BackupUI {
     $chkPrograms = New-Object Windows.Forms.CheckBox; $chkPrograms.Text = 'Installed programs (pick)'
     $chkPrograms.Location = '700,32'; $chkPrograms.AutoSize = $true; $grpSpecial.Controls.Add($chkPrograms)
 
+    $btnScan = New-Object Windows.Forms.Button; $btnScan.Text = 'Scan folders for apps...'
+    $btnScan.Location = '560,534'; $btnScan.Size = New-Object Drawing.Size(178, 34)
+    $btnScan.Anchor = 'Bottom,Right'; $setupBody.Controls.Add($btnScan)
     $btnSave = New-Object Windows.Forms.Button; $btnSave.Text = 'Save configuration'; $btnSave.Tag = 'primary'
     $btnSave.Location = '748,534'; $btnSave.Size = New-Object Drawing.Size(190, 34)
     $btnSave.Anchor = 'Bottom,Right'; $setupBody.Controls.Add($btnSave)
@@ -592,6 +639,7 @@ function Show-BackupUI {
         try { Save-Manifest $Manifest $ConfigPath; $lblSaved.Text = "Saved to $(Split-Path $ConfigPath -Leaf) at $(Get-Date -Format 'HH:mm:ss')" }
         catch { [Windows.Forms.MessageBox]::Show("Save failed: $($_.Exception.Message)", 'Error') | Out-Null }
     })
+    $btnScan.Add_Click({ Show-ScanFoldersDialog $Manifest })
 
     $logSink = {
         param($text, $level)
