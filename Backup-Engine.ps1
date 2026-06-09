@@ -371,26 +371,30 @@ function Get-PortablePrograms([string[]]$scanPaths) {
     foreach ($raw in $scanPaths) {
         $root = Expand-Path $raw
         if ([string]::IsNullOrWhiteSpace($root) -or -not (Test-Path -LiteralPath $root)) { continue }
-        foreach ($dir in (Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue)) {
-            $exes = @(Get-ChildItem -LiteralPath $dir.FullName -Filter *.exe -File -Recurse -Depth 2 -Force -ErrorAction SilentlyContinue |
-                      Where-Object { $_.BaseName -notmatch $skip })
-            if ($exes.Count -eq 0) { continue }
-            $main = $exes | Where-Object { $_.BaseName -ieq $dir.Name } | Select-Object -First 1
-            if (-not $main) { $main = ($exes | Sort-Object Length -Descending)[0] }
-            $out.Add([pscustomobject]@{
-                Name = $dir.Name; Version = ''; Publisher = 'Portable'; Link = ''
-                IconPath = $main.FullName; Path = $dir.FullName; Scope = 'portable'
-                Category = Get-ProgramCategory $dir.Name '' $main.FullName
-            })
-        }
-        foreach ($exe in @(Get-ChildItem -LiteralPath $root -Filter *.exe -File -Force -ErrorAction SilentlyContinue |
-                           Where-Object { $_.BaseName -notmatch $skip })) {
-            $out.Add([pscustomobject]@{
-                Name = $exe.BaseName; Version = ''; Publisher = 'Portable'; Link = ''
-                IconPath = $exe.FullName; Path = $root; Scope = 'portable'
-                Category = Get-ProgramCategory $exe.BaseName '' $exe.FullName
-            })
-        }
+        try {
+            foreach ($dir in (Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue)) {
+                try {
+                    $exes = @(Get-ChildItem -LiteralPath $dir.FullName -Filter *.exe -File -Recurse -Depth 2 -Force -ErrorAction SilentlyContinue |
+                              Where-Object { $_.BaseName -notmatch $skip })
+                    if ($exes.Count -eq 0) { continue }
+                    $main = $exes | Where-Object { $_.BaseName -ieq $dir.Name } | Select-Object -First 1
+                    if (-not $main) { $main = $exes | Sort-Object -Property Length -Descending | Select-Object -First 1 }
+                    $out.Add([pscustomobject]@{
+                        Name = [string]$dir.Name; Version = ''; Publisher = 'Portable'; Link = ''
+                        IconPath = [string]$main.FullName; Path = [string]$dir.FullName; Scope = 'portable'
+                        Category = (Get-ProgramCategory ([string]$dir.Name) '' ([string]$main.FullName))
+                    })
+                } catch { Write-Skip ("scan skipped {0}: {1}" -f $dir.FullName, $_.Exception.Message) }
+            }
+            foreach ($exe in @(Get-ChildItem -LiteralPath $root -Filter *.exe -File -Force -ErrorAction SilentlyContinue |
+                               Where-Object { $_.BaseName -notmatch $skip })) {
+                $out.Add([pscustomobject]@{
+                    Name = [string]$exe.BaseName; Version = ''; Publisher = 'Portable'; Link = ''
+                    IconPath = [string]$exe.FullName; Path = [string]$root; Scope = 'portable'
+                    Category = (Get-ProgramCategory ([string]$exe.BaseName) '' ([string]$exe.FullName))
+                })
+            }
+        } catch { Write-Warn2 ("scan folder '{0}' failed: {1}" -f $root, $_.Exception.Message) }
     }
     return @($out)
 }
@@ -418,7 +422,12 @@ function Invoke-ProgramInventory($destRoot, [string[]]$scanPaths) {
     $progs = @(Get-InstalledPrograms)
     $portable = @(Get-PortablePrograms $scanPaths)
     if ($portable.Count) { Write-Info ("Found {0} extra apps in your scan folders." -f $portable.Count) }
-    $progs = @(@($progs + $portable) | Group-Object { $_.Name.ToLower() } | ForEach-Object { $_.Group[0] } | Sort-Object Name)
+    $seen = @{}; $merged = New-Object System.Collections.Generic.List[object]
+    foreach ($pr in @($progs + $portable)) {
+        $key = ([string]$pr.Name).ToLower()
+        if ($key -and -not $seen.ContainsKey($key)) { $seen[$key] = $true; [void]$merged.Add($pr) }
+    }
+    $progs = @($merged | Sort-Object -Property @{ e = { [string]$_.Name } })
     if ($progs.Count -eq 0) { Write-Skip "No installed programs detected."; return }
     Write-Info ("{0} programs total." -f $progs.Count)
 
@@ -638,7 +647,10 @@ function Invoke-Backup {
         if ((Get-Prop $st 'wingetExport' $false) -or (Get-Prop $st 'chocoExport' $false)) {
             Invoke-AppInventory $stagingRoot ([bool](Get-Prop $st 'wingetExport' $false)) ([bool](Get-Prop $st 'chocoExport' $false))
         }
-        if (Get-Prop $st 'installedPrograms' $false) { Invoke-ProgramInventory $stagingRoot @(Get-Prop $Manifest 'programScanPaths' @()) }
+        if (Get-Prop $st 'installedPrograms' $false) {
+            try { Invoke-ProgramInventory $stagingRoot @(Get-Prop $Manifest 'programScanPaths' @()) }
+            catch { Write-Err2 ("Installed-programs step failed (skipped): {0}" -f $_.Exception.Message) }
+        }
         if (Get-Prop $st 'browserReminder' $false) {
             $script:Checklist.Add("Export browser data you care about (bookmarks, saved passwords) before wiping if not synced.")
         }
