@@ -305,7 +305,11 @@ function Invoke-AppInventory($destRoot, [bool]$doWinget, [bool]$doChoco) {
 
 # Coarse classification for the picker. System is checked first (highest priority),
 # then Development, Games, Media, Productivity; anything else is Other.
-function Get-ProgramCategory([string]$name, [string]$publisher) {
+function Get-ProgramCategory([string]$name, [string]$publisher, [string]$context = '') {
+    # Steam games rarely have "steam" in their name, but the registry entry gives
+    # them away: key "Steam App <id>", uninstall "steam://uninstall/<id>", or an
+    # install path under "steamapps\common". Route any of those straight to Games.
+    if ($context -match '(?i)(steamapps|steam://|\bsteam app \d)') { return 'Games' }
     $t = "$name $publisher"
     $sys = '(?i)(visual c\+\+|redistributable|\.net framework|\.net runtime|\.net sdk|\.net core|\.net\b|directx|webview2|vulkan|windows sdk|software development kit|windows app sdk|msxml|asp\.net|desktop runtime|runtime library|\bdriver\b|realtek|nvidia|intel\(r\)|amd (chipset|software)|update health tools|microsoft edge update|gameinput|hevc|av1 video|vp9 video|visual studio installer)'
     if ($t -match $sys) { return 'System' }
@@ -345,7 +349,7 @@ function Get-InstalledPrograms {
                 Link      = [string]($link | Select-Object -First 1)
                 IconPath  = [string]$p.DisplayIcon
                 Scope     = if ($k -like 'HKCU*') { 'user' } else { 'machine' }
-                Category  = Get-ProgramCategory ([string]$p.DisplayName) ([string]$p.Publisher)
+                Category  = Get-ProgramCategory ([string]$p.DisplayName) ([string]$p.Publisher) "$($p.PSChildName) $($p.UninstallString) $($p.InstallLocation)"
             }
         }
     }
