@@ -1,0 +1,131 @@
+name: Release
+
+# Manually triggered from the Actions tab. Pick the bump type and it will
+# compute the next semantic version from the latest vX.Y.Z tag, tag the repo,
+# package the ship files, and publish a GitHub Release.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Which part of the version to increment"
+        required: true
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+      prerelease:
+        description: "Mark this release as a pre-release"
+        required: false
+        type: boolean
+        default: false
+      notes:
+        description: "Release notes (leave blank to auto-generate from commits)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository (full history + tags)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute next version
+        id: version
+        run: |
+          set -euo pipefail
+          latest="$(git tag --list 'v*.*.*' --sort=-v:refname | head -n1)"
+          if [ -z "$latest" ]; then
+            latest="v0.0.0"
+            echo "No existing version tag found; starting from $latest"
+          else
+            echo "Latest tag: $latest"
+          fi
+
+          ver="${latest#v}"
+          IFS='.' read -r major minor patch <<< "$ver"
+
+          case "${{ inputs.bump }}" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+            *) echo "Unknown bump type: ${{ inputs.bump }}" >&2; exit 1 ;;
+          esac
+
+          new="v${major}.${minor}.${patch}"
+          echo "Next version: $new"
+
+          if git rev-parse "$new" >/dev/null 2>&1; then
+            echo "Tag $new already exists; aborting." >&2
+            exit 1
+          fi
+
+          echo "previous=$latest" >> "$GITHUB_OUTPUT"
+          echo "version=$new"     >> "$GITHUB_OUTPUT"
+
+      - name: Create and push tag
+        env:
+          NEW_TAG: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$NEW_TAG" -m "Release $NEW_TAG"
+          git push origin "$NEW_TAG"
+
+      - name: Package release archive
+        id: package
+        env:
+          NEW_TAG: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          asset="BarebonesBackup_${NEW_TAG}.zip"
+          zip -r "$asset" \
+            BarebonesBackup.ps1 \
+            Barebones-Engine.ps1 \
+            Barebones-UI.ps1 \
+            Run-BarebonesBackup.cmd \
+            Restore-BarebonesBackup.ps1 \
+            Run-Restore.cmd \
+            config/manifest.json \
+            README.md \
+            LICENSE
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_TAG: ${{ steps.version.outputs.version }}
+          PREV_TAG: ${{ steps.version.outputs.previous }}
+          ASSET: ${{ steps.package.outputs.asset }}
+          IS_PRERELEASE: ${{ inputs.prerelease }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          args=(
+            "$NEW_TAG"
+            "$ASSET"
+            --title "$NEW_TAG"
+          )
+          if [ -n "$NOTES" ]; then
+            # User supplied notes -> use them verbatim.
+            args+=(--notes "$NOTES")
+          else
+            # No notes provided -> auto-generate from commits since the previous tag.
+            args+=(--generate-notes)
+            if [ "$PREV_TAG" != "v0.0.0" ]; then
+              args+=(--notes-start-tag "$PREV_TAG")
+            fi
+          fi
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "${args[@]}"
