@@ -19,6 +19,7 @@ $script:DryRun           = $false
 $script:LogSink          = $null
 $script:ItemPicker       = $null
 $script:ProgramPicker    = $null
+$script:PhotoPicker      = $null
 $script:AllowConsoleInput = $true
 
 # ---------------------------------------------------------------------------
@@ -69,10 +70,11 @@ function Measure-PathSize([string]$p) {
     } catch { return [int64]0 }
 }
 
-function Add-Result($category, $item, $source, $dest, $status, $bytes, $note) {
+function Add-Result($category, $item, $source, $dest, $status, $bytes, $note, $kind = '') {
     $script:Results.Add([pscustomobject]@{
         Category = $category; Item = $item; Source = $source
         Dest = $dest; Status = $status; Bytes = [int64]$bytes; Note = $note
+        Kind = $kind   # 'File' | 'Dir' | '' - lets the restore wizard copy files back correctly
     })
 }
 
@@ -141,7 +143,7 @@ function Invoke-CopySource {
         if ($ok) {
             $tag = if ($script:DryRun) { 'DryRun' } else { 'Copied' }
             Write-Ok ("{0,-9} {1}" -f (Format-Size $bytes), $Source)
-            Add-Result $Category (Split-Path $Source -Leaf) $Source $DestDir $tag $bytes ''
+            Add-Result $Category (Split-Path $Source -Leaf) $Source $DestDir $tag $bytes '' $(if ($isDir) { 'Dir' } else { 'File' })
             return $bytes
         }
         Write-Err2 "robocopy reported failure: $Source"
@@ -295,7 +297,13 @@ function Invoke-AppInventory($destRoot, [bool]$doWinget, [bool]$doChoco) {
         if ($script:DryRun) { Write-Info "[dry-run] would run: choco list -> $f" }
         else {
             try {
-                & choco list --local-only -r 2>&1 | Out-File -FilePath $f -Encoding utf8
+                # Chocolatey 2.x removed --local-only (local is now the default); 0.x/1.x needs it.
+                $localOnly = @()
+                try {
+                    $cv = [string](& choco --version 2>$null | Select-Object -First 1)
+                    if ($cv -match '^[01]\.') { $localOnly = @('--local-only') }
+                } catch { }
+                & choco list @localOnly -r 2>&1 | Out-File -FilePath $f -Encoding utf8
                 Write-Ok "Chocolatey package list saved."
                 Add-Result 'AppInventory' 'choco' 'choco list' $f 'Copied' (Measure-PathSize $f) ''
             } catch { Write-Skip "choco list failed - skipping." }
@@ -480,6 +488,28 @@ function Invoke-ProgramInventory($destRoot, [string[]]$scanPaths) {
     $script:Checklist.Add("Reinstall programs from AppInventory\installed-programs.md (name + link). winget-packages.json covers winget-managed ones.")
 }
 
+function Invoke-CopyRestoreScript($destRoot) {
+    Write-Section "Restore script"
+    $scriptSrc = Join-Path $PSScriptRoot 'Restore-BarebonesBackup.ps1'
+    $cmdSrc    = Join-Path $PSScriptRoot 'Run-Restore.cmd'
+    if (-not (Test-Path -LiteralPath $scriptSrc)) {
+        Write-Warn2 "Restore-BarebonesBackup.ps1 not found next to engine - skipping."
+        return
+    }
+    if ($script:DryRun) { Write-Info "[dry-run] would copy restore script to $destRoot"; return }
+    try {
+        Copy-Item -LiteralPath $scriptSrc -Destination $destRoot -Force
+        Write-Ok "Restore-BarebonesBackup.ps1 copied."
+        if (Test-Path -LiteralPath $cmdSrc) {
+            Copy-Item -LiteralPath $cmdSrc -Destination $destRoot -Force
+            Write-Ok "Run-Restore.cmd copied."
+        }
+        Add-Result 'RestoreScript' 'Restore-BarebonesBackup.ps1' $scriptSrc $destRoot 'Copied' 0 ''
+    } catch {
+        Write-Err2 "Copy restore script failed: $($_.Exception.Message)"
+    }
+}
+
 function Test-GitRepos($sources) {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Skip "git not found - skipping dirty/unpushed check."; return }
     Write-Section "Git status check (dev projects)"
@@ -556,6 +586,109 @@ function Invoke-CustomCategory($cat, $stagingRoot) {
     } elseif ($sources.Count -eq 0) {
         Write-Info "No custom paths configured."
     }
+}
+
+# Enumerate photo files for the photos category. Returns objects:
+#   Path, Length, SrcRoot, DestBase (top-level dest bucket), DestRel (relative
+#   dest path incl. filename), Group (folder label used by the picker).
+function Get-PhotoCandidates($cat) {
+    $exts = @(Get-Prop $cat 'extensions' @('jpg','jpeg','png','gif','bmp','tif','tiff','heic','heif','webp','dng','raw','cr2','cr3','nef','arw','orf','rw2','mp4','mov','avi','mkv','wmv','m4v','mpg','mpeg','3gp','webm','mts','m2ts'))
+    $extSet = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($e in $exts) { [void]$extSet.Add('.' + ([string]$e -replace '^[\*\.]+', '')) }
+    $photoDirs = @(Get-Prop $cat 'photoDirs' @('Pictures','Videos'))
+    $scanDirs  = @(Get-Prop $cat 'scanDirs'  @('Desktop','Documents','Downloads'))
+    $exD  = @(Get-Prop $cat 'excludeDirs' @())
+    $into = Get-Prop $cat 'into' 'Photos'
+
+    $profiles = @()
+    if (Get-Prop $cat 'allUsers' $true) {
+        $usersRoot = Join-Path $env:SystemDrive 'Users'
+        foreach ($d in @(Get-ChildItem -LiteralPath $usersRoot -Directory -Force -ErrorAction SilentlyContinue)) {
+            if ($d.Name -in @('Default','Default User','All Users','WDAGUtilityAccount','defaultuser0')) { continue }
+            if ($d.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }   # junctions
+            $profiles += $d.FullName
+        }
+        if ($profiles.Count -gt 1 -and -not (Test-Admin)) {
+            Write-Warn2 "Not admin - other users' folders are likely unreadable and will be skipped."
+        }
+    }
+    if ($profiles.Count -eq 0) { $profiles = @($env:USERPROFILE) }
+
+    $list = New-Object System.Collections.Generic.List[object]
+    foreach ($prof in $profiles) {
+        $user = Split-Path $prof -Leaf
+        foreach ($entry in @($photoDirs + $scanDirs)) {
+            $src = Join-Path $prof $entry
+            if (-not (Test-Path -LiteralPath $src)) { continue }
+            $destBase = '{0}\{1}\{2}' -f $into, $user, ([string]$entry -replace '[\\/]+', '-')
+            foreach ($file in @(Get-ChildItem -LiteralPath $src -Recurse -File -Force -ErrorAction SilentlyContinue)) {
+                if (-not $extSet.Contains($file.Extension)) { continue }
+                $rel = $file.FullName.Substring($src.Length).TrimStart('\')
+                $relDir = Split-Path $rel -Parent
+                if ($exD.Count -gt 0 -and $relDir) {
+                    $hit = $false
+                    foreach ($seg in $relDir.Split('\')) { if ($exD -contains $seg) { $hit = $true; break } }
+                    if ($hit) { continue }
+                }
+                $list.Add([pscustomobject]@{
+                    Path     = $file.FullName
+                    Length   = [int64]$file.Length
+                    SrcRoot  = $src
+                    DestBase = $destBase
+                    DestRel  = (Join-Path $destBase $rel)
+                    Group    = $(if ($relDir) { '{0}\{1}\{2}' -f $user, $entry, $relDir } else { '{0}\{1}' -f $user, $entry })
+                })
+            }
+        }
+    }
+    return $list.ToArray()
+}
+
+# Photos category: enumerate photo files across user profiles, let the user
+# pick which to keep (via the $script:PhotoPicker hook - the GUI shows a
+# thumbnail grid; console keeps everything), then copy with robocopy.
+# Layout: <staging>\<into>\<user>\<folder>\...
+function Invoke-PhotoCategory($cat, $stagingRoot) {
+    Write-Section $cat.label
+    $into = Get-Prop $cat 'into' 'Photos'
+    $cands = @(Get-PhotoCandidates $cat)
+    if ($cands.Count -eq 0) { Write-Skip "no photo/video files found."; return }
+    $totalBytes = ($cands | Measure-Object -Property Length -Sum).Sum; if (-not $totalBytes) { $totalBytes = 0 }
+    Write-Info ("Found {0} photo/video files ({1})." -f $cands.Count, (Format-Size $totalBytes))
+
+    $selected = $cands
+    if ($script:PhotoPicker) {
+        try { $selected = @(& $script:PhotoPicker $cands) }
+        catch { Write-Err2 ("photo picker failed (keeping all): {0}" -f $_.Exception.Message); $selected = $cands }
+        if ($selected.Count -eq 0) { Write-Skip "nothing selected."; return }
+        if ($selected.Count -lt $cands.Count) { Write-Info ("Keeping {0} of {1} files." -f $selected.Count, $cands.Count) }
+    }
+
+    # copy folder-by-folder: robocopy with explicit file names, chunked
+    $errors = 0
+    foreach ($dirGrp in ($selected | Group-Object { Split-Path $_.DestRel -Parent })) {
+        $srcDir = Split-Path $dirGrp.Group[0].Path -Parent
+        $dstDir = Join-Path $stagingRoot $dirGrp.Name
+        $names = @($dirGrp.Group | ForEach-Object { Split-Path $_.Path -Leaf })
+        for ($i = 0; $i -lt $names.Count; $i += 40) {
+            $end = [Math]::Min($i + 39, $names.Count - 1)
+            $roboArgs = @($srcDir, $dstDir) + @($names[$i..$end]) + @('/R:1', '/W:1', '/NP', '/NFL', '/NDL', '/NJH', '/XJ')
+            if ($script:DryRun) { $roboArgs += '/L' }
+            & robocopy @roboArgs | Out-Null
+            if ($LASTEXITCODE -ge 8) { $errors++; Write-Err2 "robocopy failed in: $srcDir" }
+        }
+    }
+
+    # one report row per user/folder bucket
+    $tag = if ($script:DryRun) { 'DryRun' } else { 'Copied' }
+    foreach ($grp in ($selected | Group-Object DestBase)) {
+        $bytes = ($grp.Group | Measure-Object -Property Length -Sum).Sum; if (-not $bytes) { $bytes = 0 }
+        $first = $grp.Group[0]
+        Write-Ok ("{0,-9} {1}  ({2} files)" -f (Format-Size $bytes), $first.SrcRoot, $grp.Count)
+        Add-Result $cat.id (Split-Path $first.SrcRoot -Leaf) $first.SrcRoot (Join-Path $stagingRoot $grp.Name) $tag $bytes ("{0} files" -f $grp.Count) 'Dir'
+    }
+    if ($errors) { Write-Warn2 ("{0} robocopy chunk(s) reported failures - check the log." -f $errors) }
+    $script:Checklist.Add("Photos/videos are grouped per user under $into\<user>\. Only files matching the configured extensions were copied.")
 }
 
 # ---------------------------------------------------------------------------
@@ -650,6 +783,7 @@ function Invoke-Backup {
                 'auto'        { Invoke-AutoCategory        $cat $stagingRoot }
                 'interactive' { Invoke-InteractiveCategory $cat $stagingRoot }
                 'custom'      { Invoke-CustomCategory       $cat $stagingRoot }
+                'photos'      { Invoke-PhotoCategory        $cat $stagingRoot }
                 default       { Write-Warn2 "unknown mode '$($cat.mode)' for $($cat.id)" }
             }
         }
@@ -666,6 +800,10 @@ function Invoke-Backup {
         }
         if (Get-Prop $st 'browserReminder' $false) {
             $script:Checklist.Add("Export browser data you care about (bookmarks, saved passwords) before wiping if not synced.")
+        }
+        if (Get-Prop $st 'restoreScript' $false) {
+            try { Invoke-CopyRestoreScript $stagingRoot }
+            catch { Write-Err2 ("Copy-restore-script failed (skipped): {0}" -f $_.Exception.Message) }
         }
 
         if (-not $DryRun) { Write-Reports $stagingRoot $start }
@@ -694,6 +832,7 @@ function Invoke-ConsoleBackup {
     $script:LogSink = $null
     $script:ItemPicker = $null
     $script:ProgramPicker = $null
+    $script:PhotoPicker = $null
     if (-not $Destination) {
         $default = Get-Prop $Manifest 'defaultDestination' ''
         $prompt = if ($default) { "Staging folder [$default]" } else { "Staging folder to back up into (e.g. E:\Backups)" }

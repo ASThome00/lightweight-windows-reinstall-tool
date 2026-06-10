@@ -1,7 +1,7 @@
 {
   "version": 1,
   "backupName": "BarebonesBackup",
-  "defaultDestination": "",
+  "defaultDestination": "C:\\Backup",
   "programScanPaths": [],
   "categories": [
     {
@@ -137,6 +137,32 @@
       "excludeFiles": []
     },
     {
+      "id": "photos",
+      "label": "Photos and Videos (all users)",
+      "mode": "photos",
+      "enabled": true,
+      "into": "Photos and Videos",
+      "allUsers": true,
+      "photoDirs": [
+        "Pictures",
+        "OneDrive\\Pictures",
+        "Videos"
+      ],
+      "scanDirs": [
+        "Desktop",
+        "Documents",
+        "Downloads"
+      ],
+      "extensions": [
+        "jpg", "jpeg", "png", "gif", "bmp", "tif", "tiff",
+        "heic", "heif", "webp", "dng", "raw",
+        "cr2", "cr3", "nef", "arw", "orf", "rw2",
+        "mp4", "mov", "avi", "mkv", "wmv", "m4v",
+        "mpg", "mpeg", "3gp", "webm", "mts", "m2ts"
+      ],
+      "excludeDirs": []
+    },
+    {
       "id": "documents",
       "label": "Documents",
       "mode": "interactive",
@@ -173,6 +199,7 @@
     "wingetExport": true,
     "chocoExport": true,
     "installedPrograms": true,
-    "browserReminder": true
+    "browserReminder": true,
+    "restoreScript": true
   }
 }
